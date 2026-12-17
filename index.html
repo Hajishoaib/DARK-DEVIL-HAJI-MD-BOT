@@ -3,6 +3,214 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080000">
+<title>DARK DEVIL HAJI_MD | VIP</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:radial-gradient(ellipse at top,#450000,#100000 50%,#030303);
+ color:white;font-family:Arial,sans-serif;
+ min-height:100vh;padding:20px;
+}
+.container{max-width:650px;margin:auto;text-align:center}
+.brand{
+ color:#ff2929;font-size:12px;letter-spacing:4px;
+ border:1px solid red;padding:10px;border-radius:30px;
+ display:inline-block;margin-bottom:20px;
+}
+h1{font-size:clamp(25px,6vw,42px);
+ text-shadow:0 0 15px red;margin-bottom:10px}
+.sub{color:#ff5555;letter-spacing:4px;margin-bottom:25px}
+.card{
+ background:#160505;border:1px solid #8c0000;
+ border-radius:15px;padding:22px;margin:18px 0;
+ box-shadow:0 0 20px #65000066;
+}
+input{
+ width:100%;padding:14px;background:#090909;
+ border:1px solid #a00000;color:white;
+ border-radius:8px;margin:12px 0;
+}
+button{
+ width:100%;padding:14px;margin:7px 0;
+ background:linear-gradient(90deg,#720000,#e00000);
+ border:1px solid red;border-radius:8px;
+ color:white;font-weight:bold;cursor:pointer;
+}
+button:active{transform:scale(.98)}
+.menu{display:none;text-align:left}
+.menu button{background:#240606}
+#qr{max-width:250px;width:100%;background:white;
+ padding:10px;border-radius:12px;margin:15px auto}
+#qrArea{display:none}
+#dashboard{display:none}
+.status{color:#ff5555;font-weight:bold;margin:12px}
+.footer{color:#888;font-size:11px;margin:30px}
+</style>
+</head>
+
+<body>
+<main class="container">
+
+<div class="brand">✦ OFFICIAL VIP BRAND ✦</div>
+
+<h1>⟐𓆩☠ DARK DEVIL ☠𓆪⟐</h1>
+<div class="sub">HAJI SHOAB MD</div>
+
+<div class="card" id="login">
+<h2>ADMIN LOGIN</h2>
+<input id="password" type="password"
+placeholder="Enter Dashboard Password">
+<button onclick="login()">LOGIN</button>
+<p id="loginMsg" class="status"></p>
+</div>
+
+<div id="dashboard">
+
+<div class="card">
+<h2>BOT STATUS</h2>
+<p class="status" id="status">CHECKING...</p>
+<button onclick="refreshStatus()">REFRESH STATUS</button>
+</div>
+
+<div class="card">
+<h2>PAIR / CONNECT WHATSAPP</h2>
+<p>Scan this QR using WhatsApp Linked Devices.</p>
+<div id="qrArea">
+<img id="qr" alt="WhatsApp Login QR">
+</div>
+<p id="qrMsg" class="status">Waiting for QR...</p>
+<button onclick="refreshQR()">GET QR CODE</button>
+</div>
+
+<div class="card">
+<button onclick="toggleMenu()">☰ OPEN VIP MENU</button>
+
+<div class="menu" id="menu">
+<button onclick="refreshStatus()">BOT STATUS</button>
+<button onclick="refreshQR()">WHATSAPP QR LOGIN</button>
+<button onclick="showAbout()">ABOUT BOT</button>
+<button onclick="logout()">DISCONNECT WHATSAPP</button>
+</div>
+</div>
+
+</div>
+
+<div class="footer">
+☠ DARK DEVIL HAJI_MD ☠
+<p>PREMIUM WHATSAPP BOT • OFFICIAL BRAND</p>
+</div>
+</main>
+
+<script>
+let token = sessionStorage.getItem("dd_token");
+
+async function login(){
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMsg");
+
+ try{
+  const res=await fetch("/api/auth",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({password})
+  });
+  const data=await res.json();
+
+  if(!res.ok) throw new Error(data.message);
+
+  token=data.token;
+  sessionStorage.setItem("dd_token",token);
+  openDashboard();
+ }catch(e){
+  msg.textContent=e.message;
+ }
+}
+
+function openDashboard(){
+ document.getElementById("login").style.display="none";
+ document.getElementById("dashboard").style.display="block";
+ refreshStatus();
+ refreshQR();
+}
+
+async function api(url,options={}){
+ const res=await fetch(url,{
+  ...options,
+  headers:{
+   ...options.headers,
+   "Authorization":"Bearer "+token
+  }
+ });
+ if(res.status===401){
+  sessionStorage.removeItem("dd_token");
+  location.reload();
+ }
+ return res.json();
+}
+
+async function refreshStatus(){
+ try{
+  const data=await fetch("/api/status").then(r=>r.json());
+  document.getElementById("status").textContent=data.status;
+ }catch(e){
+  document.getElementById("status").textContent="SERVER OFFLINE";
+ }
+}
+
+async function refreshQR(){
+ try{
+  const data=await api("/api/qr");
+  const area=document.getElementById("qrArea");
+  const msg=document.getElementById("qrMsg");
+
+  if(data.qr){
+   document.getElementById("qr").src=data.qr;
+   area.style.display="block";
+   msg.textContent="SCAN QR WITH WHATSAPP";
+  }else{
+   area.style.display="none";
+   msg.textContent=data.status==="ONLINE"
+    ?"WHATSAPP CONNECTED"
+    :"WAITING FOR QR...";
+  }
+ }catch(e){}
+}
+
+function toggleMenu(){
+ const menu=document.getElementById("menu");
+ menu.style.display=menu.style.display==="block"?"none":"block";
+}
+
+function showAbout(){
+ alert("DARK DEVIL HAJI_MD | Premium WhatsApp Bot");
+}
+
+async function logout(){
+ if(!confirm("Disconnect WhatsApp?"))return;
+ try{
+  await api("/api/logout",{method:"POST"});
+ }catch(e){}
+}
+
+if(token)openDashboard();
+
+setInterval(()=>{
+ if(token){
+  refreshStatus();
+  refreshQR();
+ }
+},5000);
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080000">
 <title>DARK DEVIL HAJI_MD | VIP BOT</title>
